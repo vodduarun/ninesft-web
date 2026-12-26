@@ -11,10 +11,45 @@ NS.whenIdle=whenIdle;
 NS.observe=function(sel,cb,opts){
 var els=[].slice.call(doc.querySelectorAll(sel)); if(!els.length) return;
 if(!('IntersectionObserver' in window)){els.forEach(cb);return;}
-var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){cb(e.target);io.unobserve(e.target);}});},opts||{rootMargin:'0px 0px -8% 0px',threshold:.12});
+var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){cb(e.target);io.unobserve(e.target);}});},opts||{rootMargin:'0px 0px -2% 0px',threshold:0});
 els.forEach(function(el){io.observe(el);});
 };
-NS.observe('[data-reveal]',function(el){el.classList.add('is-in');});
+(function(){
+var pending=[].slice.call(doc.querySelectorAll('[data-reveal]'));
+if(!pending.length) return;
+function reveal(el){if(!el.classList.contains('is-in')) el.classList.add('is-in');}
+NS.observe('[data-reveal]',reveal,{rootMargin:'0px 0px -2% 0px',threshold:0});
+var raf=0,idleTimer=0,scrolled=false;
+function sweep(all){
+var h=window.innerHeight||doc.documentElement.clientHeight||800;
+var toShow=[],next=[];
+if(all){
+toShow=pending;
+}else{
+for(var i=0;i<pending.length;i++){
+var el=pending[i];
+if(el.classList.contains('is-in')) continue;
+if(el.getBoundingClientRect().top<=h*1.08){toShow.push(el);}
+else{next.push(el);}
+}
+}
+for(var j=0;j<toShow.length;j++){reveal(toShow[j]);}
+pending=next;
+if(!pending.length){
+window.removeEventListener('scroll',onScroll);
+window.removeEventListener('resize',onScroll);
+clearTimeout(idleTimer);
+}
+}
+function onScroll(){
+scrolled=true;
+if(!raf){raf=requestAnimationFrame(function(){raf=0;sweep(false);});}
+clearTimeout(idleTimer);
+idleTimer=setTimeout(function(){if(scrolled) sweep(true);},2200);
+}
+window.addEventListener('scroll',onScroll,{passive:true});
+window.addEventListener('resize',onScroll,{passive:true});
+})();
 whenIdle(function(){
 var animEls=[].slice.call(doc.querySelectorAll('[data-anim]'));
 if(animEls.length && 'IntersectionObserver' in window){
@@ -31,7 +66,7 @@ if(reduce){el.textContent=fmt(to);return;}
 var t0=null,dur=800;
 function step(t){if(!t0)t0=t;var p=Math.min((t-t0)/dur,1),e=1-Math.pow(1-p,3);el.textContent=fmt(to*e);if(p<1)requestAnimationFrame(step);}
 requestAnimationFrame(step);
-},{threshold:.35});
+},{threshold:.15});
 NS.carousel=function(root){
 var track=root.querySelector('[data-track]'),slides=[].slice.call(track.children);
 var prev=root.querySelector('[data-prev]'),next=root.querySelector('[data-next]');
@@ -347,6 +382,30 @@ render();
 }, { threshold: 0.35 });
 ioEnd.observe(lastStep);
 }
+var line = timeline.querySelector('.ben-line');
+var badges = steps.map(function(s){ return s.querySelector('.ben-step__badge'); });
+function fitLine() {
+if (!line || badges.length < 2 || !badges[0] || !badges[badges.length - 1]) return;
+var tlRect = timeline.getBoundingClientRect();
+var rFirst = badges[0].getBoundingClientRect();
+var rLast = badges[badges.length - 1].getBoundingClientRect();
+var topPx = (rFirst.top + rFirst.height / 2) - tlRect.top;
+var botPx = tlRect.bottom - (rLast.top + rLast.height / 2);
+if (topPx >= 0 && botPx >= 0 && tlRect.height - topPx - botPx > 10) {
+line.style.top = Math.round(topPx) + 'px';
+line.style.bottom = Math.round(botPx) + 'px';
+}
+}
+fitLine();
+if ('ResizeObserver' in window) {
+var lineRaf = 0;
+var ro = new ResizeObserver(function(){
+if (lineRaf) return;
+lineRaf = window.requestAnimationFrame(function(){ lineRaf = 0; fitLine(); });
+});
+ro.observe(timeline);
+}
+window.addEventListener('resize', function(){ window.requestAnimationFrame(fitLine); }, { passive: true });
 render();
 })();
 (function(){
