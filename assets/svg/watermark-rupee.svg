@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 260" fill="none" stroke="#0A84D6" stroke-opacity=".16" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+  <!-- Baseline arrow -->
+  <path d="M16 232h374"/>
+  <path d="M376 218l16 14-16 14"/>
+  <!-- Small potted sprout (left) -->
+  <path d="M38 206h48l-4 14a8 8 0 0 1-8 6H50a8 8 0 0 1-8-6l-4-14z"/>
+  <path d="M62 206v-44"/>
+  <path d="M62 184c-16-2-26-14-26-26 14 0 24 10 26 26z"/>
+  <path d="M62 178c16-2 26-14 26-26-14 0-24 10-26 26z"/>
+  <path d="M62 162c-10-12-8-26 0-34 8 8 10 22 0 34z"/>
+  <!-- Ascending bar chart -->
+  <rect x="98" y="196" width="32" height="36" rx="4"/>
+  <rect x="142" y="176" width="32" height="56" rx="4"/>
+  <rect x="186" y="152" width="32" height="80" rx="4"/>
+  <rect x="230" y="128" width="32" height="104" rx="4"/>
+  <rect x="274" y="102" width="32" height="130" rx="4"/>
+  <rect x="318" y="74" width="32" height="158" rx="4"/>
+  <!-- Growth trend line with nodes -->
+  <path d="M22 188l42-34 26 14 38-34 28 12 36-32 42-22"/>
+  <circle cx="90" cy="168" r="6" fill="#fff" fill-opacity=".6"/>
+  <circle cx="156" cy="146" r="6" fill="#fff" fill-opacity=".6"/>
+  <path d="M224 88l12 2-6 12"/>
+  <!-- Money plant stem + leaves + Rupee coin -->
+  <path d="M228 150c2-34 0-62-4-86"/>
+  <path d="M226 118c-22-4-36-20-40-36 18 2 34 14 40 36z"/>
+  <path d="M226 108c20-6 36-24 44-42-20 2-36 16-44 42z"/>
+  <path d="M224 144c-18 0-34-12-40-26 16-4 32 8 40 26z"/>
+  <path d="M228 136c18-6 36-2 46 10-16 8-34 4-46-10z"/>
+  <circle cx="222" cy="40" r="24"/>
+  <path d="M213 30h18M213 38h18M218 30c6 0 10 3.2 10 8s-4 8-10 8h-4l13 11"/>
+</svg>
