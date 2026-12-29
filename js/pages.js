@@ -188,6 +188,7 @@ var btn = item.querySelector('.faq-trigger');
 if (!btn) return;
 btn.addEventListener('click', function () {
 setFaqOpen(item, !item.classList.contains('is-open'));
+if (window.NS && window.NS.spawnFaqBubbles) window.NS.spawnFaqBubbles(btn);
 syncExpandBtnLabel();
 });
 btn.addEventListener('keydown', function (e) {
