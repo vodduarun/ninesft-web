@@ -869,28 +869,90 @@ setTimeout(function(){
 if (wrap.parentNode) wrap.parentNode.removeChild(wrap);
 }, 720);
 }
-if (window.NS) window.NS.spawnFaqBubbles = spawnFaqBubbles;
+function isReducedMotion() {
+return Boolean((window.NS && window.NS.reduce) ||
+(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches));
+}
+function cancelPanelEnd(panel) {
+if (panel && panel._faqOnEnd) {
+panel.removeEventListener('transitionend', panel._faqOnEnd);
+panel._faqOnEnd = null;
+}
+}
+function toggleFaqItem(item, open, animate) {
+if (!item) return;
+var btn = item.querySelector('.faq-trigger');
+var panel = item.querySelector('.faq-panel');
+var inner = panel ? panel.querySelector('.faq-panel__inner') : null;
+cancelPanelEnd(panel);
+var shouldAnimate = Boolean(animate) && !isReducedMotion() && Boolean(panel && inner) && !item.hidden;
+if (!shouldAnimate) {
+item.classList.toggle('is-open', open);
+if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+if (panel) {
+panel.style.height = open ? 'auto' : '0px';
+if (open) panel.removeAttribute('inert');
+else panel.setAttribute('inert', '');
+}
+return;
+}
+if (open) {
+panel.removeAttribute('inert');
+var curH = panel.offsetHeight;
+var targetH = inner.offsetHeight;
+panel.style.height = curH + 'px';
+void panel.offsetHeight;
+item.classList.add('is-open');
+if (btn) btn.setAttribute('aria-expanded', 'true');
+panel.style.height = targetH + 'px';
+if (Math.abs(targetH - curH) < 1) {
+panel.style.height = 'auto';
+} else {
+panel._faqOnEnd = function (e) {
+if (e.target !== panel || e.propertyName !== 'height') return;
+cancelPanelEnd(panel);
+if (item.classList.contains('is-open')) {
+panel.style.height = 'auto';
+}
+};
+panel.addEventListener('transitionend', panel._faqOnEnd);
+}
+} else {
+var startH = panel.offsetHeight;
+panel.style.height = startH + 'px';
+void panel.offsetHeight;
+item.classList.remove('is-open');
+if (btn) btn.setAttribute('aria-expanded', 'false');
+panel.style.height = '0px';
+if (startH < 1) {
+panel.setAttribute('inert', '');
+} else {
+panel._faqOnEnd = function (e) {
+if (e.target !== panel || e.propertyName !== 'height') return;
+cancelPanelEnd(panel);
+if (!item.classList.contains('is-open')) {
+panel.setAttribute('inert', '');
+}
+};
+panel.addEventListener('transitionend', panel._faqOnEnd);
+}
+}
+}
+if (window.NS) {
+window.NS.spawnFaqBubbles = spawnFaqBubbles;
+window.NS.toggleFaqItem = toggleFaqItem;
+}
 var group = document.querySelector('[data-faq-group]');
 if (!group) return;
 var items = [].slice.call(group.querySelectorAll('.faq-item'));
 var triggers = items.map(function(item){ return item.querySelector('.faq-trigger'); });
-function setItem(item, open) {
-var btn = item.querySelector('.faq-trigger');
-var panel = item.querySelector('.faq-panel');
-item.classList.toggle('is-open', open);
-btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-if (panel) {
-if (open) { panel.removeAttribute('inert'); }
-else { panel.setAttribute('inert', ''); }
-}
-}
 items.forEach(function(item){
-setItem(item, item.classList.contains('is-open'));
+toggleFaqItem(item, item.classList.contains('is-open'), false);
 });
 triggers.forEach(function(btn, idx){
 btn.addEventListener('click', function(){
 var item = items[idx];
-setItem(item, !item.classList.contains('is-open'));
+toggleFaqItem(item, !item.classList.contains('is-open'), true);
 spawnFaqBubbles(btn);
 });
 btn.addEventListener('keydown', function(e){

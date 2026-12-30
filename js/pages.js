@@ -13,44 +13,192 @@ if (el.hasAttribute('data-reveal')) el.classList.add('is-in');
 var kids = el.querySelectorAll('[data-reveal]:not(.is-in)');
 for (var i = 0; i < kids.length; i++) kids[i].classList.add('is-in');
 }
-var journeyTl = doc.querySelector('[data-journey-tl]');
-if (journeyTl) {
-var tlItems = [].slice.call(journeyTl.querySelectorAll('[data-tl-item]'));
-var tlNodes = tlItems.map(function (it) { return it.querySelector('.pg-tl__node') || it; });
-if (reduce) {
-journeyTl.style.setProperty('--tl-progress', '1');
-tlItems.forEach(function (it) { it.classList.add('is-lit'); });
-} else if (tlItems.length) {
-var tlRaf = 0;
-var updateTimeline = function () {
-tlRaf = 0;
-var vh = window.innerHeight || doc.documentElement.clientHeight || 800;
-var triggerY = vh * 0.65;
-var tlRect = journeyTl.getBoundingClientRect();
-var nodeCenters = tlNodes.map(function (n) {
-var r = n.getBoundingClientRect();
-return r.top + r.height * 0.5;
+var ojRoad = doc.querySelector('[data-oj-road]');
+if (ojRoad) {
+var ojSvg = ojRoad.querySelector('.oj-road__svg');
+var ojTrack = ojRoad.querySelector('[data-oj-track]');
+var ojTrail = ojRoad.querySelector('[data-oj-trail]');
+var ojOrb = ojRoad.querySelector('[data-oj-orb]');
+var ojOrbHalo = ojRoad.querySelector('[data-oj-orb-halo]');
+var ojSteps = [].slice.call(ojRoad.querySelectorAll('[data-oj-step]'));
+var ojBadges = ojSteps.map(function (st) { return st.querySelector('[data-oj-badge]') || st; });
+var ojTotalLen = 0;
+var ojBadgeAtLen = [];
+var ojFirstMidY = 0;
+var ojLastMidY = 1;
+var ojRaf = 0;
+var buildRoadGeometry = function () {
+if (!ojSvg || !ojTrack || !ojTrail || ojSteps.length < 2) return;
+var W = ojRoad.clientWidth;
+var H = ojRoad.clientHeight;
+if (W <= 0 || H <= 0) return;
+ojSvg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+var roadRect = ojRoad.getBoundingClientRect();
+var isMob = W < 680;
+var b0Rect = ojBadges[0].getBoundingClientRect();
+var b1Rect = ojBadges[1].getBoundingClientRect();
+var xL = b0Rect.width > 0 ? (b0Rect.left - roadRect.left + b0Rect.width * 0.5) : (isMob ? 22 : 28);
+var xR = b1Rect.width > 0 ? (b1Rect.left - roadRect.left + b1Rect.width * 0.5) : (W - (isMob ? 22 : 28));
+if (xR <= xL + 40) {
+xL = isMob ? 22 : 28;
+xR = Math.max(xL + 60, W - xL);
+}
+var maxR = isMob
+? Math.min(68, (xR - xL - 36) * 0.5)
+: Math.min(145, (xR - xL - 80) * 0.5);
+maxR = Math.max(22, maxR);
+var rows = ojSteps.map(function (st, idx) {
+var yTop = st.offsetTop;
+var h = st.offsetHeight;
+var yBot = yTop + h;
+var yMid = yTop + h * 0.5;
+var R = Math.max(20, Math.min(h * 0.5, maxR));
+var isLeft = (idx % 2 === 0);
+return {
+yTop: yTop,
+yBot: yBot,
+yMid: yMid,
+R: R,
+isLeft: isLeft,
+xEdge: isLeft ? xL : xR,
+xTurn: isLeft ? (xL + R) : (xR - R),
+sweep: isLeft ? 0 : 1
+};
 });
-var firstY = nodeCenters[0];
-var lastY = nodeCenters[nodeCenters.length - 1];
-var span = Math.max(1, lastY - firstY);
-var rawProg = (triggerY - firstY) / span;
-if (tlRect.bottom <= vh * 0.88 && (window.innerHeight + window.pageYOffset) >= (doc.documentElement.scrollHeight - 40)) {
+ojFirstMidY = rows[0].yMid;
+ojLastMidY = rows[rows.length - 1].yMid;
+var d = [];
+var cum = 0;
+ojBadgeAtLen = new Array(rows.length);
+var r0 = rows[0];
+ojBadgeAtLen[0] = 0;
+d.push('M ' + r0.xEdge.toFixed(2) + ' ' + r0.yMid.toFixed(2));
+var seg0 = (r0.yBot - r0.R) - r0.yMid;
+if (seg0 > 0.5) {
+d.push('L ' + r0.xEdge.toFixed(2) + ' ' + (r0.yBot - r0.R).toFixed(2));
+cum += seg0;
+}
+d.push('A ' + r0.R.toFixed(2) + ' ' + r0.R.toFixed(2) + ' 0 0 0 ' + r0.xTurn.toFixed(2) + ' ' + r0.yBot.toFixed(2));
+cum += 0.5 * Math.PI * r0.R;
+for (var i = 1; i < rows.length; i++) {
+var prev = rows[i - 1];
+var cur = rows[i];
+d.push('L ' + cur.xTurn.toFixed(2) + ' ' + cur.yTop.toFixed(2));
+cum += Math.abs(cur.xTurn - prev.xTurn);
+d.push('A ' + cur.R.toFixed(2) + ' ' + cur.R.toFixed(2) + ' 0 0 ' + cur.sweep + ' ' + cur.xEdge.toFixed(2) + ' ' + (cur.yTop + cur.R).toFixed(2));
+cum += 0.5 * Math.PI * cur.R;
+var toMid = cur.yMid - (cur.yTop + cur.R);
+if (toMid > 0.5) {
+d.push('L ' + cur.xEdge.toFixed(2) + ' ' + cur.yMid.toFixed(2));
+cum += toMid;
+}
+ojBadgeAtLen[i] = cum;
+if (i < rows.length - 1) {
+var fromMid = (cur.yBot - cur.R) - cur.yMid;
+if (fromMid > 0.5) {
+d.push('L ' + cur.xEdge.toFixed(2) + ' ' + (cur.yBot - cur.R).toFixed(2));
+cum += fromMid;
+}
+d.push('A ' + cur.R.toFixed(2) + ' ' + cur.R.toFixed(2) + ' 0 0 ' + cur.sweep + ' ' + cur.xTurn.toFixed(2) + ' ' + cur.yBot.toFixed(2));
+cum += 0.5 * Math.PI * cur.R;
+}
+}
+var pathStr = d.join(' ');
+ojTrack.setAttribute('d', pathStr);
+ojTrail.setAttribute('d', pathStr);
+try {
+ojTotalLen = ojTrail.getTotalLength();
+} catch (err) {
+ojTotalLen = cum;
+}
+if (ojTotalLen > 0 && cum > 0) {
+var scale = ojTotalLen / cum;
+for (var k = 0; k < ojBadgeAtLen.length; k++) {
+ojBadgeAtLen[k] *= scale;
+}
+}
+ojTrail.style.strokeDasharray = ojTotalLen.toFixed(2);
+};
+var updateRoadScroll = function () {
+ojRaf = 0;
+if (!ojTrail || ojTotalLen <= 0) return;
+if (reduce) {
+ojTrail.style.strokeDashoffset = '0';
+if (ojOrb) ojOrb.setAttribute('opacity', '0');
+if (ojOrbHalo) ojOrbHalo.setAttribute('opacity', '0');
+ojSteps.forEach(function (st) { st.classList.add('is-lit'); });
+return;
+}
+var vh = window.innerHeight || doc.documentElement.clientHeight || 800;
+var roadRect = ojRoad.getBoundingClientRect();
+var triggerY = vh * 0.68;
+var firstScreenY = roadRect.top + ojFirstMidY;
+var lastScreenY = roadRect.top + ojLastMidY;
+var span = Math.max(1, lastScreenY - firstScreenY);
+var rawProg = (triggerY - firstScreenY) / span;
+if (lastScreenY <= vh * 0.72 && (vh + (window.pageYOffset || doc.documentElement.scrollTop || 0)) >= (doc.documentElement.scrollHeight - 48)) {
 rawProg = 1;
 }
 var prog = Math.max(0, Math.min(1, rawProg));
-journeyTl.style.setProperty('--tl-progress', prog.toFixed(4));
-for (var i = 0; i < tlItems.length; i++) {
-var lit = (i === 0 && tlRect.top < vh * 0.82) || (nodeCenters[i] <= triggerY + 14) || prog >= 0.99;
-tlItems[i].classList.toggle('is-lit', lit);
+var drawnLen = prog * ojTotalLen;
+ojTrail.style.strokeDashoffset = (ojTotalLen - drawnLen).toFixed(2);
+if (ojOrb && ojOrbHalo) {
+if (prog > 0.004) {
+try {
+var pt = ojTrail.getPointAtLength(drawnLen);
+var px = pt.x.toFixed(1);
+var py = pt.y.toFixed(1);
+ojOrb.setAttribute('cx', px);
+ojOrb.setAttribute('cy', py);
+ojOrbHalo.setAttribute('cx', px);
+ojOrbHalo.setAttribute('cy', py);
+ojOrb.setAttribute('opacity', '1');
+ojOrbHalo.setAttribute('opacity', '1');
+} catch (e) {}
+} else {
+ojOrb.setAttribute('opacity', '0');
+ojOrbHalo.setAttribute('opacity', '0');
+}
+}
+for (var i = 0; i < ojSteps.length; i++) {
+var lit = (i === 0 && roadRect.top < vh * 0.86) || (drawnLen >= (ojBadgeAtLen[i] || 0) - 16) || prog >= 0.992;
+ojSteps[i].classList.toggle('is-lit', lit);
 }
 };
-var queueTl = function () {
-if (!tlRaf) tlRaf = requestAnimationFrame(updateTimeline);
+var queueRoadScroll = function () {
+if (!ojRaf) ojRaf = requestAnimationFrame(updateRoadScroll);
 };
-window.addEventListener('scroll', queueTl, { passive: true });
-window.addEventListener('resize', queueTl, { passive: true });
-queueTl();
+var rebuildAndSync = function () {
+buildRoadGeometry();
+updateRoadScroll();
+};
+rebuildAndSync();
+window.addEventListener('scroll', queueRoadScroll, { passive: true });
+window.addEventListener('load', rebuildAndSync);
+if (typeof ResizeObserver !== 'undefined') {
+var ro = new ResizeObserver(function () { rebuildAndSync(); });
+ro.observe(ojRoad);
+} else {
+window.addEventListener('resize', rebuildAndSync, { passive: true });
+}
+if (doc.fonts && doc.fonts.ready) {
+doc.fonts.ready.then(rebuildAndSync);
+}
+}
+var ojRings = doc.querySelector('[data-oj-rings]');
+if (ojRings) {
+if (reduce || typeof IntersectionObserver === 'undefined') {
+ojRings.classList.add('is-drawn');
+} else {
+var ringIo = new IntersectionObserver(function (entries) {
+entries.forEach(function (entry) {
+if (entry.isIntersecting) {
+ojRings.classList.add('is-drawn');
+ringIo.disconnect();
+}
+});
+}, { threshold: 0.18 });
+ringIo.observe(ojRings);
 }
 }
 var flowRoot = doc.querySelector('[data-flow-root]');
@@ -160,14 +308,69 @@ var faqCount = faqRoot.querySelector('[data-faq-count]');
 var faqEmpty = faqRoot.querySelector('[data-faq-empty]');
 var faqReset = faqRoot.querySelector('[data-faq-reset]');
 var activeFaqCat = 'all';
-var setFaqOpen = function (item, open) {
+var cancelSupEnd = function (panel) {
+if (panel && panel._faqOnEnd) {
+panel.removeEventListener('transitionend', panel._faqOnEnd);
+panel._faqOnEnd = null;
+}
+};
+var setFaqOpen = function (item, open, animate) {
+if (!item) return;
+if (window.NS && window.NS.toggleFaqItem) {
+window.NS.toggleFaqItem(item, open, Boolean(animate));
+return;
+}
 var btn = item.querySelector('.faq-trigger');
 var panel = item.querySelector('.faq-panel');
+var inner = panel ? panel.querySelector('.faq-panel__inner') : null;
+cancelSupEnd(panel);
+var shouldAnim = Boolean(animate) && !reduce && Boolean(panel && inner) && !item.hidden;
+if (!shouldAnim) {
 item.classList.toggle('is-open', open);
 if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
 if (panel) {
+panel.style.height = open ? 'auto' : '0px';
 if (open) panel.removeAttribute('inert');
 else panel.setAttribute('inert', '');
+}
+return;
+}
+if (open) {
+panel.removeAttribute('inert');
+var curH = panel.offsetHeight;
+var targetH = inner.offsetHeight;
+panel.style.height = curH + 'px';
+void panel.offsetHeight;
+item.classList.add('is-open');
+if (btn) btn.setAttribute('aria-expanded', 'true');
+panel.style.height = targetH + 'px';
+if (Math.abs(targetH - curH) < 1) {
+panel.style.height = 'auto';
+} else {
+panel._faqOnEnd = function (e) {
+if (e.target !== panel || e.propertyName !== 'height') return;
+cancelSupEnd(panel);
+if (item.classList.contains('is-open')) panel.style.height = 'auto';
+};
+panel.addEventListener('transitionend', panel._faqOnEnd);
+}
+} else {
+var startH = panel.offsetHeight;
+panel.style.height = startH + 'px';
+void panel.offsetHeight;
+item.classList.remove('is-open');
+if (btn) btn.setAttribute('aria-expanded', 'false');
+panel.style.height = '0px';
+if (startH < 1) {
+panel.setAttribute('inert', '');
+} else {
+panel._faqOnEnd = function (e) {
+if (e.target !== panel || e.propertyName !== 'height') return;
+cancelSupEnd(panel);
+if (!item.classList.contains('is-open')) panel.setAttribute('inert', '');
+};
+panel.addEventListener('transitionend', panel._faqOnEnd);
+}
 }
 };
 var syncExpandBtnLabel = function () {
@@ -181,13 +384,13 @@ if (lbl) lbl.textContent = allOpen ? 'Collapse All' : 'Expand All';
 else faqExpandBtn.textContent = allOpen ? 'Collapse All' : 'Expand All';
 };
 faqItems.forEach(function (item) {
-setFaqOpen(item, item.classList.contains('is-open'));
+setFaqOpen(item, item.classList.contains('is-open'), false);
 });
 faqItems.forEach(function (item) {
 var btn = item.querySelector('.faq-trigger');
 if (!btn) return;
 btn.addEventListener('click', function () {
-setFaqOpen(item, !item.classList.contains('is-open'));
+setFaqOpen(item, !item.classList.contains('is-open'), true);
 if (window.NS && window.NS.spawnFaqBubbles) window.NS.spawnFaqBubbles(btn);
 syncExpandBtnLabel();
 });
@@ -233,9 +436,9 @@ visList.push(item);
 }
 });
 if (q && visList.length > 0 && visList.length <= 5) {
-visList.forEach(function (it) { setFaqOpen(it, true); });
+visList.forEach(function (it) { setFaqOpen(it, true, false); });
 } else if (!q && visList.length > 0 && !visList.some(function (it) { return it.classList.contains('is-open'); })) {
-setFaqOpen(visList[0], true);
+setFaqOpen(visList[0], true, false);
 }
 if (faqCount) {
 faqCount.textContent = 'Showing ' + shown + ' of ' + faqItems.length + ' FAQs';
@@ -270,7 +473,7 @@ if (faqExpandBtn) {
 faqExpandBtn.addEventListener('click', function () {
 var willOpen = faqExpandBtn.getAttribute('data-all-open') !== '1';
 faqItems.forEach(function (it) {
-if (!it.hidden) setFaqOpen(it, willOpen);
+if (!it.hidden) setFaqOpen(it, willOpen, true);
 });
 syncExpandBtnLabel();
 });
@@ -284,7 +487,7 @@ var act = (t.getAttribute('data-faq-tab') === 'all');
 t.classList.toggle('is-active', act);
 t.setAttribute('aria-pressed', act ? 'true' : 'false');
 });
-faqItems.forEach(function (it, idx) { setFaqOpen(it, idx === 0); });
+faqItems.forEach(function (it, idx) { setFaqOpen(it, idx === 0, false); });
 applyFaqFilter();
 if (faqSearch) faqSearch.focus();
 });
