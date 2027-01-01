@@ -14,61 +14,21 @@ var kids = el.querySelectorAll('[data-reveal]:not(.is-in)');
 for (var i = 0; i < kids.length; i++) kids[i].classList.add('is-in');
 }
 var ojHero = doc.querySelector('[data-oj-hero]');
-if (ojHero && !reduce) {
-var ojArt = ojHero.querySelector('[data-oj-art]');
-var ojBurst = ojHero.querySelector('[data-oj-burst]');
-var ojReplay = ojHero.querySelector('[data-oj-replay]');
-var ojSettleTimer = 0;
-function playOjSeq() {
-clearTimeout(ojSettleTimer);
-ojHero.classList.remove('is-settled');
-ojHero.classList.remove('is-play');
-void ojHero.offsetWidth;
-ojHero.classList.add('is-play');
-ojSettleTimer = setTimeout(function () {
-ojHero.classList.add('is-settled');
-}, 4900);
-}
-playOjSeq();
-if (ojReplay) {
-ojReplay.addEventListener('click', function (ev) {
-ev.stopPropagation();
-playOjSeq();
-});
-}
-var isDesktopOj = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
-if (isDesktopOj && ojArt) {
+if (ojHero && !reduce && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+var ojSkyLayer = ojHero.querySelector('[data-oj-sky]');
+var ojUniLayer = ojHero.querySelector('[data-oj-unicorn]');
+if (ojSkyLayer && ojUniLayer) {
 ojHero.addEventListener('pointermove', function (ev) {
 var rc = ojHero.getBoundingClientRect();
 if (rc.width <= 0 || rc.height <= 0) return;
 var px = (ev.clientX - rc.left) / rc.width - 0.5;
 var py = (ev.clientY - rc.top) / rc.height - 0.5;
-ojArt.style.transform = 'translate3d(' + (px * -10).toFixed(1) + 'px,' + (py * -6).toFixed(1) + 'px,0)';
+ojSkyLayer.style.transform = 'translate3d(' + (px * -4).toFixed(1) + 'px,' + (py * -2.5).toFixed(1) + 'px,0)';
+ojUniLayer.style.transform = 'translate3d(' + (px * -10).toFixed(1) + 'px,' + (py * -5.5).toFixed(1) + 'px,0)';
 }, { passive: true });
 ojHero.addEventListener('pointerleave', function () {
-ojArt.style.transform = 'translate3d(0,0,0)';
-}, { passive: true });
-}
-if (ojBurst) {
-ojHero.addEventListener('pointerdown', function (ev) {
-if (ev.target && ev.target.closest && ev.target.closest('a, button')) return;
-var rc = ojHero.getBoundingClientRect();
-var cx = ev.clientX - rc.left;
-var cy = ev.clientY - rc.top;
-for (var sp = 0; sp < 10; sp++) {
-var dot = doc.createElement('span');
-dot.className = 'oj-spark-dot';
-var ang = (Math.PI * 2 * sp) / 10 + (Math.random() - 0.5) * 0.35;
-var dist = 28 + Math.random() * 54;
-dot.style.left = cx + 'px';
-dot.style.top = cy + 'px';
-dot.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
-dot.style.setProperty('--dy', (Math.sin(ang) * dist - 18).toFixed(1) + 'px');
-ojBurst.appendChild(dot);
-(function (el) {
-setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
-})(dot);
-}
+ojSkyLayer.style.transform = 'translate3d(0,0,0)';
+ojUniLayer.style.transform = 'translate3d(0,0,0)';
 }, { passive: true });
 }
 }
