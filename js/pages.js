@@ -17,6 +17,25 @@ var ojHero = doc.querySelector('[data-oj-hero]');
 if (ojHero && !reduce) {
 var ojArt = ojHero.querySelector('[data-oj-art]');
 var ojBurst = ojHero.querySelector('[data-oj-burst]');
+var ojReplay = ojHero.querySelector('[data-oj-replay]');
+var ojSettleTimer = 0;
+function playOjSeq() {
+clearTimeout(ojSettleTimer);
+ojHero.classList.remove('is-settled');
+ojHero.classList.remove('is-play');
+void ojHero.offsetWidth;
+ojHero.classList.add('is-play');
+ojSettleTimer = setTimeout(function () {
+ojHero.classList.add('is-settled');
+}, 4900);
+}
+playOjSeq();
+if (ojReplay) {
+ojReplay.addEventListener('click', function (ev) {
+ev.stopPropagation();
+playOjSeq();
+});
+}
 var isDesktopOj = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
 if (isDesktopOj && ojArt) {
 ojHero.addEventListener('pointermove', function (ev) {
