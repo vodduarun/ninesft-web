@@ -13,6 +13,46 @@ if (el.hasAttribute('data-reveal')) el.classList.add('is-in');
 var kids = el.querySelectorAll('[data-reveal]:not(.is-in)');
 for (var i = 0; i < kids.length; i++) kids[i].classList.add('is-in');
 }
+var ojHero = doc.querySelector('[data-oj-hero]');
+if (ojHero && !reduce) {
+var ojArt = ojHero.querySelector('[data-oj-art]');
+var ojBurst = ojHero.querySelector('[data-oj-burst]');
+var isDesktopOj = window.matchMedia && window.matchMedia('(pointer: fine)').matches;
+if (isDesktopOj && ojArt) {
+ojHero.addEventListener('pointermove', function (ev) {
+var rc = ojHero.getBoundingClientRect();
+if (rc.width <= 0 || rc.height <= 0) return;
+var px = (ev.clientX - rc.left) / rc.width - 0.5;
+var py = (ev.clientY - rc.top) / rc.height - 0.5;
+ojArt.style.transform = 'translate3d(' + (px * -10).toFixed(1) + 'px,' + (py * -6).toFixed(1) + 'px,0)';
+}, { passive: true });
+ojHero.addEventListener('pointerleave', function () {
+ojArt.style.transform = 'translate3d(0,0,0)';
+}, { passive: true });
+}
+if (ojBurst) {
+ojHero.addEventListener('pointerdown', function (ev) {
+if (ev.target && ev.target.closest && ev.target.closest('a, button')) return;
+var rc = ojHero.getBoundingClientRect();
+var cx = ev.clientX - rc.left;
+var cy = ev.clientY - rc.top;
+for (var sp = 0; sp < 10; sp++) {
+var dot = doc.createElement('span');
+dot.className = 'oj-spark-dot';
+var ang = (Math.PI * 2 * sp) / 10 + (Math.random() - 0.5) * 0.35;
+var dist = 28 + Math.random() * 54;
+dot.style.left = cx + 'px';
+dot.style.top = cy + 'px';
+dot.style.setProperty('--dx', (Math.cos(ang) * dist).toFixed(1) + 'px');
+dot.style.setProperty('--dy', (Math.sin(ang) * dist - 18).toFixed(1) + 'px');
+ojBurst.appendChild(dot);
+(function (el) {
+setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1000);
+})(dot);
+}
+}, { passive: true });
+}
+}
 var ojRoad = doc.querySelector('[data-oj-road]');
 if (ojRoad) {
 var ojSvg = ojRoad.querySelector('.oj-road__svg');

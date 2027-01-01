@@ -704,7 +704,6 @@ var tSec = 0;
 var lastDragDrop = 0;
 var interacted = false;
 var waterRipples = [];
-var glowRooms = [];
 var goldRings = [];
 var sparkles = [];
 var birds = [];
@@ -816,14 +815,7 @@ col: 'rgba(235, 249, 255, '
 }
 playWaterPlop(soft);
 }
-function spawnTowerRing(x, y, nx, ny) {
-if (glowRooms.length >= 14) glowRooms.shift();
-glowRooms.push({
-nx: nx,
-ny: ny,
-age: 0,
-phase: Math.random() * Math.PI * 2
-});
+function spawnTowerRing(x, y) {
 goldRings.push({
 x: x, y: y, age: 0, maxAge: 1.25,
 label: chimeCount % 3 === 1 ? 'Welcome Home' : 'Ding-Dong!'
@@ -972,25 +964,6 @@ ctx.fillStyle = sg;
 ctx.fillRect(p0.x, p0.y, p1.x - p0.x, p1.y - p0.y);
 ctx.restore();
 }
-}
-for (var g = 0; g < glowRooms.length; g++) {
-var gr = glowRooms[g];
-gr.age += dt;
-var gp2 = fromNorm(gr.nx, gr.ny, r);
-var fadeIn = Math.min(1, gr.age / 0.3);
-var pulse = 0.85 + 0.15 * Math.sin(tSec * 2.1 + gr.phase);
-var rad = r.mobile ? 24 : 34;
-var gg = ctx.createRadialGradient(gp2.x, gp2.y, 0, gp2.x, gp2.y, rad);
-gg.addColorStop(0, 'rgba(255, 224, 118, ' + (0.58 * fadeIn * pulse) + ')');
-gg.addColorStop(0.45, 'rgba(255, 192, 74, ' + (0.28 * fadeIn * pulse) + ')');
-gg.addColorStop(1, 'rgba(255, 180, 50, 0)');
-ctx.save();
-ctx.globalCompositeOperation = 'screen';
-ctx.fillStyle = gg;
-ctx.beginPath();
-ctx.arc(gp2.x, gp2.y, rad, 0, Math.PI * 2);
-ctx.fill();
-ctx.restore();
 }
 if (!reduceMotion) {
 var waterY0 = fromNorm(0.5, waterTopNorm(0.5, r.mobile), r).y;
