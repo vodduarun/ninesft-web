@@ -4,6 +4,23 @@ function fmtLakhsNum(val) {
 return Number.isInteger(val) ? String(val) : val.toFixed(1).replace(/\.0$/, '');
 }
 function initPropertiesHub() {
+var phHero = document.querySelector('[data-oj-hero]');
+var phReduce = (window.NS && window.NS.reduce) || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (phHero && !phReduce && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
+var phArt = phHero.querySelector('[data-oj-art]');
+if (phArt) {
+phHero.addEventListener('pointermove', function (ev) {
+var rc = phHero.getBoundingClientRect();
+if (rc.width <= 0 || rc.height <= 0) return;
+var px = (ev.clientX - rc.left) / rc.width - 0.5;
+var py = (ev.clientY - rc.top) / rc.height - 0.5;
+phArt.style.transform = 'translate3d(' + (px * -7).toFixed(1) + 'px,' + (py * -4).toFixed(1) + 'px,0)';
+}, { passive: true });
+phHero.addEventListener('pointerleave', function () {
+phArt.style.transform = 'translate3d(0,0,0)';
+}, { passive: true });
+}
+}
 var dirSection = document.getElementById('home-property');
 var cards = [].slice.call(document.querySelectorAll('[data-prop-card]'));
 if (!dirSection || !cards.length) return;

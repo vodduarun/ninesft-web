@@ -17,6 +17,7 @@ var ojHero = doc.querySelector('[data-oj-hero]');
 if (ojHero && !reduce && window.matchMedia && window.matchMedia('(pointer: fine)').matches) {
 var ojSkyLayer = ojHero.querySelector('[data-oj-sky]');
 var ojUniLayer = ojHero.querySelector('[data-oj-unicorn]');
+var ojSingleArt = ojHero.querySelector('[data-oj-art]');
 if (ojSkyLayer && ojUniLayer) {
 ojHero.addEventListener('pointermove', function (ev) {
 var rc = ojHero.getBoundingClientRect();
@@ -29,6 +30,17 @@ ojUniLayer.style.transform = 'translate3d(' + (px * -10).toFixed(1) + 'px,' + (p
 ojHero.addEventListener('pointerleave', function () {
 ojSkyLayer.style.transform = 'translate3d(0,0,0)';
 ojUniLayer.style.transform = 'translate3d(0,0,0)';
+}, { passive: true });
+} else if (ojSingleArt) {
+ojHero.addEventListener('pointermove', function (ev) {
+var rc = ojHero.getBoundingClientRect();
+if (rc.width <= 0 || rc.height <= 0) return;
+var px = (ev.clientX - rc.left) / rc.width - 0.5;
+var py = (ev.clientY - rc.top) / rc.height - 0.5;
+ojSingleArt.style.transform = 'translate3d(' + (px * -7).toFixed(1) + 'px,' + (py * -4).toFixed(1) + 'px,0)';
+}, { passive: true });
+ojHero.addEventListener('pointerleave', function () {
+ojSingleArt.style.transform = 'translate3d(0,0,0)';
 }, { passive: true });
 }
 }
